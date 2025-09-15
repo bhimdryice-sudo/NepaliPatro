@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nepali Calendar 2082 (Bikram Sambat)</title>
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --accent:#6f42c1;
+      --accent-light:#e9ddfb;
+      --muted:#6c757d;
+      --bg:#f3f0fa;
+    }
+    body{
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg);
+    }
+    .hero{
+      background: white;
+      border-radius: 18px;
+      padding: 30px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    }
+    .hero h2{
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .month-card{
+      background: white;
+      border-radius: 16px;
+      padding: 18px;
+      min-height: 260px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.05);
+      transition: transform .2s ease;
+    }
+    .month-card:hover{ transform: translateY(-4px); }
+    .month-title{
+      font-weight:700;
+      font-size: 1.2rem;
+      color:var(--accent)
+    }
+    .weekdays{
+      font-size:12px;
+      color:var(--muted);
+      display:grid;
+      grid-template-columns:repeat(7,1fr);
+      gap:6px;
+      margin-bottom:6px;
+      text-align:center;
+    }
+    .days-grid{
+      display:grid;
+      grid-template-columns:repeat(7,1fr);
+      gap:6px;
+    }
+    .day{
+      background: var(--accent-light);
+      border-radius:10px;
+      padding:6px;
+      min-height:54px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      font-size:14px;
+      font-weight:500;
+      color:#3d2a73;
+      transition: background .2s;
+    }
+    .day:hover{
+      background: var(--accent);
+      color:white;
+    }
+    .day.empty{
+      background:transparent;
+      box-shadow:none;
+    }
+    .day .num{
+      font-weight:600;
+      font-size:15px;
+    }
+    .day .npnum{
+      font-size:12px;
+      opacity:0.8;
+    }
+    .controls .form-control, .controls .btn{
+      border-radius:10px;
+    }
+    footer{
+      font-size:13px;
+      color:var(--muted);
+      text-align:center;
+    }
+    @media (max-width:991px){
+      .month-card{min-height:220px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <div class="hero mb-4">
+      <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+        <div>
+          <h2 class="mb-1">Nepali Calendar — Bikram Sambat 2082</h2>
+          <div class="text-muted">Responsive calendar with Nepali months (BS)</div>
+        </div>
+        <div class="controls d-flex gap-2 flex-wrap align-items-center">
+          <div>
+            <label class="form-label mb-0 small">Year</label>
+            <input id="bsYear" class="form-control form-control-sm" value="2082">
+          </div>
+          <div>
+            <label class="form-label mb-0 small">Layout</label>
+            <select id="layout" class="form-select form-select-sm">
+              <option value="grid">Grid (3x4)</option>
+              <option value="list">List</option>
+            </select>
+          </div>
+          <button id="regen" class="btn btn-sm btn-primary">Generate</button>
+          <button id="printBtn" class="btn btn-sm btn-outline-secondary">Print</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="calendar" class="row g-3"></div>
+
+    <div class="mt-4 small">
+      <p class="text-muted">You can edit the number of days in each month below if needed.</p>
+      <div class="mb-3 row gx-2 gy-2 align-items-center">
+        <div class="col-auto fw-semibold">Adjust month days:</div>
+        <div class="col">
+          <div id="month-controls" class="d-flex gap-2 flex-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-4">Made with ❤️ for Nepali Calendar 2082</footer>
+  </div>
+
+  <!-- Bootstrap JS bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const months = [
+      {en:'Baisakh', np:'बैशाख'},
+      {en:'Jestha', np:'जेठ'},
+      {en:'Ashadh', np:'आषाढ़'},
+      {en:'Shrawan', np:'श्रावण'},
+      {en:'Bhadra', np:'भाद्र'},
+      {en:'Ashwin', np:'आश्विन'},
+      {en:'Kartik', np:'कार्तिक'},
+      {en:'Mangsir', np:'मंसिर'},
+      {en:'Poush', np:'पुष'},
+      {en:'Magh', np:'माघ'},
+      {en:'Falgun', np:'फाल्गुण'},
+      {en:'Chaitra', np:'चैत्र'}
+    ];
+
+    let monthDays = [31,32,31,32,31,30,29,30,29,30,29,31];
+
+    const weekdayLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    function toDevanagari(n){
+      const map = {'0':'०','1':'१','2':'२','3':'३','4':'४','5':'५','6':'६','7':'७','8':'८','9':'९'};
+      return String(n).split('').map(c=>map[c]||c).join('');
+    }
+
+    function generateCalendar(bsYear){
+      const container = document.getElementById('calendar');
+      container.innerHTML = '';
+      const layout = document.getElementById('layout').value;
+
+      const monthControls = document.getElementById('month-controls');
+      monthControls.innerHTML = '';
+      months.forEach((m, idx)=>{
+        const wrapper = document.createElement('div');
+        wrapper.className = 'input-group input-group-sm';
+        wrapper.style.minWidth='120px';
+        wrapper.innerHTML = `
+          <span class="input-group-text">${m.np}<br><small>${m.en}</small></span>
+          <input data-idx="${idx}" type="number" min="28" max="32" class="form-control form-control-sm month-day-input" value="${monthDays[idx]}">
+        `;
+        monthControls.appendChild(wrapper);
+      });
+
+      document.querySelectorAll('.month-day-input').forEach(inp=>{
+        inp.addEventListener('change', (e)=>{
+          const i = parseInt(e.target.dataset.idx,10);
+          const v = Math.max(28, Math.min(32, parseInt(e.target.value||monthDays[i],10)));
+          monthDays[i] = v;
+          e.target.value = v;
+          generateCalendar(bsYear);
+        });
+      });
+
+      months.forEach((m, idx)=>{
+        const col = document.createElement('div');
+        if(layout==='grid') col.className = 'col-12 col-md-6 col-lg-4';
+        else col.className = 'col-12';
+
+        const card = document.createElement('div');
+        card.className = 'month-card';
+
+        const title = document.createElement('div');
+        title.className = 'd-flex justify-content-between align-items-start mb-2';
+        title.innerHTML = `<div>
+            <div class="month-title">${m.np} — ${m.en}</div>
+            <div class="text-muted small">${bsYear}</div>
+          </div>
+          <div class="text-end small text-muted">Month ${idx+1}</div>`;
+
+        const weekdays = document.createElement('div');
+        weekdays.className = 'weekdays';
+        weekdayLabels.forEach(w=>{ weekdays.innerHTML += `<div>${w}</div>` });
+
+        const daysGrid = document.createElement('div');
+        daysGrid.className = 'days-grid mt-2';
+
+        const pseudoOffset = (idx*3 + (bsYear%7)) % 7;
+        for(let i=0;i<pseudoOffset;i++){
+          const empty = document.createElement('div'); empty.className='day empty'; daysGrid.appendChild(empty);
+        }
+
+        const daysInMonth = monthDays[idx];
+        for(let d=1; d<=daysInMonth; d++){
+          const cell = document.createElement('div'); cell.className='day';
+          cell.innerHTML = `<div class="num">${d}</div><div class="npnum">${toDevanagari(d)}</div>`;
+          daysGrid.appendChild(cell);
+        }
+
+        card.appendChild(title);
+        card.appendChild(weekdays);
+        card.appendChild(daysGrid);
+        col.appendChild(card);
+        container.appendChild(col);
+      });
+    }
+
+    document.getElementById('regen').addEventListener('click', ()=>{
+      const y = parseInt(document.getElementById('bsYear').value||2082,10);
+      generateCalendar(y);
+    });
+
+    document.getElementById('printBtn').addEventListener('click', ()=> window.print());
+
+    generateCalendar(2082);
+  </script>
+</body>
+</html>
